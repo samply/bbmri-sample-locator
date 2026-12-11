@@ -150,6 +150,10 @@
       "displayName": "Sofia-MMC",
       "collectionId": "bbmri-eric:ID:BG_MMC:collection:eyediseasesPROSPECTIVE"
     },
+    "switzerland": {
+      "displayName": "Switzerland",
+      "collectionId": "bbmri-eric:ID:CH_HopitauxUniversitairesGeneve:collection:CH_Swiss100"
+    },
     "uppsala": {
       "displayName": "Uppsala",
       "collectionId": "bbmri-eric:ID:SE_827:collection:UCAN_Uppsala"
