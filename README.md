@@ -1,4 +1,6 @@
 # BBMRI-ERIC Locator
+The BBMRI-ERIC Locator is a web-based application that enables researchers to search for human biospecimens across European biobanks. Through a federated search interface, researchers can define complex queries combining clinical, demographic and specimen-related criteria, such as diagnoses, donor age, sample type and storage temperature. Queries are processed locally at participating biobanks, ensuring that individual-level data remain within the respective institutions. Aggregated results and interactive visualizations allow researchers to assess sample availability and evaluate the feasibility of planned studies. Integration with the BBMRI-ERIC Negotiator enables researchers to initiate access requests for biospecimens and associated data directly with the relevant biobanks.
+
 
 Production: https://locator.bbmri-eric.eu/search/  
 Test: https://locator-dev.bbmri-eric.eu/search/  
