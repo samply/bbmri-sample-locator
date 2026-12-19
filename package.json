@@ -1,6 +1,6 @@
 {
   "name": "bbmri-sample-locator",
-  "version": "1.0.18",
+  "version": "1.0.19",
   "private": true,
   "scripts": {
     "dev": "vite dev",
@@ -26,7 +26,7 @@
     "@playwright/test": "^1.66.1",
     "@sveltejs/adapter-auto": "^7.0.1",
     "@sveltejs/adapter-node": "^5.5.8",
-    "@sveltejs/kit": "^2.70.3",
+    "@sveltejs/kit": "^3.0.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/eslint": "^9.6.1",
     "ajv-cli": "^5.0.0",
