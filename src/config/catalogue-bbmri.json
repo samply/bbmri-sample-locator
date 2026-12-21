@@ -15850,6 +15850,38 @@
                 ]
               },
               {
+                "key": "G30.%",
+                "name": "G30.%",
+                "description": "Alzheimer disease",
+                "subgroup": [
+                  {
+                    "key": "G30",
+                    "name": "G30",
+                    "description": "Alzheimer disease"
+                  },
+                  {
+                    "key": "G30.0",
+                    "name": "G30.0",
+                    "description": "Alzheimer disease with early onset"
+                  },
+                  {
+                    "key": "G30.1",
+                    "name": "G30.1",
+                    "description": "Alzheimer disease with late onset"
+                  },
+                  {
+                    "key": "G30.8",
+                    "name": "G30.8",
+                    "description": "Other Alzheimer disease"
+                  },
+                  {
+                    "key": "G30.9",
+                    "name": "G30.9",
+                    "description": "Alzheimer disease, unspecified"
+                  }
+                ]
+              },
+              {
                 "key": "G31.%",
                 "name": "G31.%",
                 "description": "Other degenerative diseases of nervous system, not elsewhere classified",
@@ -56477,6 +56509,15 @@
         "type": "BETWEEN",
         "infoButtonText": [
           "Date of diagnosis represents the date when the donor was diagnosed."
+        ]
+      },
+      {
+        "key": "genomic_variant",
+        "name": "Variant chr:position:ref:alt (GRCh38)",
+        "fieldType": "string",
+        "type": "EQUALS",
+        "infoButtonText": [
+          "Finds donors who carry exactly this variant. Enter the chromosome, position, reference bases and alternate bases as in a VCF file on GRCh38, for example chr19:44908684:T:C. Sites that cannot search variants give no count."
         ]
       }
     ]
