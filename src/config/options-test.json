@@ -17,6 +17,10 @@
       "displayName": "Uppsala-test",
       "collectionId": "bbmri-eric:ID:SE_827:collection:UCAN_Uppsala"
     },
+    "nabio-test": {
+      "displayName": "Nabio-test",
+      "collectionId": "bbmri-eric:ID:SK_NABIO:collection:3"
+    },
     "eric-test": "ERIC-Test",
     "DNB-Test": "DNB-Test"
   },
