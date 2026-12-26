@@ -38,11 +38,11 @@
       <h2>1. Accessing the Locator</h2>
       <p>
         Go to
-        <strong
-          ><a href="https://www.bbmri-eric.eu/bbmri-sample-and-data-portal/"
-            >https://www.bbmri-eric.eu/bbmri-sample-and-data-portal/</a
-          ></strong
-        >
+        <strong>
+          <a href="https://www.bbmri-eric.eu/bbmri-sample-and-data-portal/">
+            https://www.bbmri-eric.eu/bbmri-sample-and-data-portal/
+          </a>
+        </strong>
         and click on <strong>Go to Locator</strong>, then log in or register.
       </p>
       <figure>
@@ -57,9 +57,9 @@
     <section id="using-the-search-bar">
       <h2>2. Using the Search Bar</h2>
       <p>
-        The search bar is a good place to start with <strong
-          >textual searches</strong
-        >.<br />
+        The search bar is a good place to start with <strong>
+          textual searches
+        </strong>.<br />
         When you type at least <strong>3 letters</strong>, you receive a
         <strong>list of possible matches</strong>.
       </p>
@@ -71,9 +71,9 @@
         <figcaption>Screenshot: Search bar suggestions</figcaption>
       </figure>
       <p>
-        You can also browse parameters using <strong
-          >Full Parameter Search</strong
-        >.<br />
+        You can also browse parameters using <strong>
+          Full Parameter Search
+        </strong>.<br />
         (A complete list of filters is included at the end of this tutorial.)
       </p>
     </section>
@@ -81,9 +81,9 @@
     <section id="viewing-all-available-data">
       <h2>3. Viewing All Available Data</h2>
       <p>
-        To get an overview of what is available in the connected biobanks, click <strong
-          >Search</strong
-        > without specifying any search criteria.
+        To get an overview of what is available in the connected biobanks, click <strong>
+          Search
+        </strong> without specifying any search criteria.
       </p>
       <figure>
         <img
@@ -196,8 +196,9 @@
         <li>Click <strong>Negotiate with biobanks</strong>.</li>
       </ol>
       <p>
-        You will then be redirected to the <strong>BBMRI-ERIC Negotiator</strong
-        > with your query prefilled.
+        You will then be redirected to the <strong>
+          BBMRI-ERIC Negotiator
+        </strong> with your query prefilled.
       </p>
       <figure>
         <img
