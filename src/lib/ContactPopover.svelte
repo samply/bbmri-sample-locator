@@ -33,10 +33,13 @@
     button.part.toggle("site-contact-open", expanded);
   }
 
-  function close() {
+  function close(restoreFocus = false) {
     panel.hidePopover();
     if (trigger) {
       setExpanded(trigger, false);
+      if (restoreFocus && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     }
     trigger = undefined;
   }
@@ -80,7 +83,7 @@
   function dismissOnEscape(event: KeyboardEvent) {
     if (trigger && event.key === "Escape") {
       event.preventDefault();
-      close();
+      close(true);
     }
   }
 
@@ -119,7 +122,7 @@
     <button
       bind:this={closeButton}
       aria-label="Close contact details"
-      onclick={close}
+      onclick={() => close(true)}
     >
       ×
     </button>
@@ -128,7 +131,7 @@
     <p>{contact.address}</p>
   {/if}
   {#if contact?.email}
-    <a href={contact.mailto}>{contact.email}</a>
+    <a href={contact.mailto} rel="external">{contact.email}</a>
   {/if}
   <div class="actions">
     <button onclick={copy}>Copy contact details</button>
