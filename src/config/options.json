@@ -2,23 +2,6 @@
   "spotUrl": "https://locator.bbmri-eric.eu/backend",
   "collectionBaseUrl": "https://directory.bbmri-eric.eu/ERIC/directory/#/collection/",
   "siteMappings": {
-
-
-
-
-    "proxy2": {
-      "displayName": "Proxy2",
-      "collectionId": "bbmri-eric:ID:DE_RWTHCBMB:collection:RWTHCBMB_BC"
-    },
-    "proxy3": {
-      "displayName": "Proxy3",
-      "collectionId": "bbmri-eric:ID:ES_IACS:collection:SC_13-05_1"
-    },
-
-
-
-
-
     "aachen": {
       "displayName": "Aachen",
       "collectionId": "bbmri-eric:ID:DE_RWTHCBMB:collection:RWTHCBMB_BC"
