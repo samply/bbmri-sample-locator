@@ -22,7 +22,9 @@ const mailbox =
   /^[a-z0-9_+'-]+(?:\.[a-z0-9_+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
 
 export const formatContact = (contact?: DirectoryContact) => {
-  if (!contact) return undefined;
+  if (!contact) {
+    return undefined;
+  }
 
   const address = contact.address?.trim();
   const words = ` ${addressWords(address ?? "")} `;
@@ -51,7 +53,9 @@ export const formatContact = (contact?: DirectoryContact) => {
   ]
     .filter(Boolean)
     .join("\n");
-  if (!postalAddress && !email) return undefined;
+  if (!postalAddress && !email) {
+    return undefined;
+  }
 
   return {
     address: postalAddress,
@@ -162,7 +166,9 @@ export const getCountryIsoByCollectionId = (
     const collectionId = isSiteInfo(siteInfo)
       ? siteInfo.collectionId
       : undefined;
-    if (!collectionId) continue;
+    if (!collectionId) {
+      continue;
+    }
 
     const directoryCountry = toIsoCode(
       countryIsoByCollectionId.get(collectionId),
@@ -207,7 +213,9 @@ export const loadOptionsWithDirectoryBiobankNames = async (
     const contactsByCollectionId = new Map<string, FormattedContact>();
     for (const { collectionId, contact } of names ?? []) {
       const formatted = formatContact(contact ?? undefined);
-      if (formatted) contactsByCollectionId.set(collectionId, formatted);
+      if (formatted) {
+        contactsByCollectionId.set(collectionId, formatted);
+      }
     }
     return {
       contactsByCollectionId,
@@ -220,7 +228,9 @@ export const loadOptionsWithDirectoryBiobankNames = async (
   };
 
   const collectionIds = getConfiguredCollectionIds(options);
-  if (!collectionIds.length) return buildResult();
+  if (!collectionIds.length) {
+    return buildResult();
+  }
 
   try {
     const response = await fetcher(apiUrl, {

@@ -360,7 +360,10 @@ lens-result-table::part(site-contact) {
   cursor: pointer;
 }
 
-lens-result-table::part(site-contact):is(:hover, :focus-visible, [aria-expanded="true"]) {
+/* The shadow boundary prevents matching aria-expanded on the button directly. */
+lens-result-table::part(site-contact):hover,
+lens-result-table::part(site-contact):focus-visible,
+lens-result-table::part(site-contact-open) {
   background: #e4efff;
 }
 

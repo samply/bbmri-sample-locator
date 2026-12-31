@@ -10,7 +10,9 @@
   let status = $state("");
 
   export function position() {
-    if (!trigger) return;
+    if (!trigger) {
+      return;
+    }
     if (!trigger.isConnected) {
       close();
       return;
@@ -26,9 +28,16 @@
     panel.style.top = `${Math.max(12, top)}px`;
   }
 
+  function setExpanded(button: HTMLButtonElement, expanded: boolean) {
+    button.setAttribute("aria-expanded", String(expanded));
+    button.part.toggle("site-contact-open", expanded);
+  }
+
   function close() {
     panel.hidePopover();
-    trigger?.setAttribute("aria-expanded", "false");
+    if (trigger) {
+      setExpanded(trigger, false);
+    }
     trigger = undefined;
   }
 
@@ -41,23 +50,31 @@
       close();
       return;
     }
-    trigger?.setAttribute("aria-expanded", "false");
+    if (trigger) {
+      setExpanded(trigger, false);
+    }
     trigger = button;
     name = siteName;
     contact = details;
     status = "";
     await tick();
-    if (trigger !== button || !button.isConnected) return;
+    if (trigger !== button || !button.isConnected) {
+      return;
+    }
     panel.showPopover({ source: button });
-    button.setAttribute("aria-expanded", "true");
+    setExpanded(button, true);
     position();
     closeButton.focus({ preventScroll: true });
   }
 
   function dismissOutside(event: PointerEvent) {
-    if (!trigger) return;
+    if (!trigger) {
+      return;
+    }
     const path = event.composedPath();
-    if (!path.includes(panel) && !path.includes(trigger)) close();
+    if (!path.includes(panel) && !path.includes(trigger)) {
+      close();
+    }
   }
 
   function dismissOnEscape(event: KeyboardEvent) {
@@ -69,13 +86,18 @@
 
   async function copy() {
     const current = contact;
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     try {
       await navigator.clipboard.writeText(`${name}\n${current.clipboardText}`);
-      if (current === contact) status = "Copied";
+      if (current === contact) {
+        status = "Copied";
+      }
     } catch {
-      if (current === contact)
+      if (current === contact) {
         status = "Select the details above and copy manually.";
+      }
     }
   }
 </script>
@@ -125,12 +147,12 @@
     overflow: auto;
     overflow-wrap: anywhere;
     padding: 18px;
-    background: white;
+    background: var(--white);
     color: var(--dark-gray);
     border: 1px solid var(--light-gray);
     border-radius: 10px;
     box-shadow: 0 6px 26px #002d8030;
-    font-size: 16px;
+    font-size: var(--font-size-m);
     line-height: 1.45;
     user-select: text;
   }
@@ -148,29 +170,29 @@
   button {
     cursor: pointer;
     border: 0;
-    border-radius: 5px;
+    border-radius: var(--border-radius-small);
   }
   .heading button {
     background: transparent;
     color: inherit;
-    font-size: 24px;
+    font-size: var(--font-size-xl);
   }
   p {
     white-space: pre-line;
-    margin: 0 0 10px;
+    margin: 0 0 var(--gap-xs);
   }
   a[href] {
     color: var(--blue);
     text-decoration: underline;
   }
   .actions {
-    margin-top: 16px;
+    margin-top: var(--gap-s);
     flex-wrap: wrap;
-    font-size: 14px;
+    font-size: var(--font-size-s);
   }
   .actions button {
     background: var(--blue);
     padding: 9px 14px;
-    color: white;
+    color: var(--white);
   }
 </style>
