@@ -17,8 +17,10 @@
   import { v4 as uuidv4 } from "uuid";
   import {
     cloneLensOptions,
+    type FormattedContact,
     loadOptionsWithDirectoryBiobankNames,
   } from "$lib/directoryBiobankNames";
+  import ContactPopover from "$lib/ContactPopover.svelte";
   import optionsProd from "./config/options.json";
   import optionsTest from "./config/options-test.json";
   import optionsAcceptance from "./config/options-acceptance.json";
@@ -53,6 +55,8 @@
 
   let abortController = new AbortController();
 
+  let contactPopover: ContactPopover;
+  let contactsByCollectionId = new Map<string, FormattedContact>();
   let countryIsoByCollectionId: Map<string, string> | undefined;
 
   let collectionBaseUrl = "";
@@ -96,11 +100,15 @@
     scrollToResults();
   });
 
-  const setupResultTableNameTooltips = () => {
+  const setupResultTableSites = () => {
     let animationFrameId: number | undefined;
     let tableObserver: MutationObserver | undefined;
 
-    const updateTooltips = (resultTable: HTMLElement) => {
+    const updateSites = (resultTable: HTMLElement) => {
+      // Reuse Lens's artwork without its built-in tooltip behavior.
+      const infoIcon = document
+        .querySelector(".catalogue-info-button lens-info-button")
+        ?.shadowRoot?.querySelector('[part~="lens-info-button-icon"] svg');
       const rows = resultTable.shadowRoot?.querySelectorAll<HTMLElement>(
         '[part~="lens-result-table-item-body-row"]',
       );
@@ -118,19 +126,56 @@
 
         siteCell.part.add("lens-result-table-item-body-cell-site");
 
-        siteCell.title = siteName;
         const link = siteCell.querySelector<HTMLElement>(
           '[part~="lens-result-table-item-body-cell-link"]',
         );
+        const collectionId = link
+          ?.getAttribute("href")
+          ?.replace(collectionBaseUrl, "");
+        siteCell.title = siteName;
         link?.setAttribute("title", siteName);
+        const contact = collectionId
+          ? contactsByCollectionId.get(collectionId)
+          : undefined;
+        let button = siteCell.querySelector<HTMLButtonElement>(".site-contact");
+        // Lens can reuse the same row for a different collection.
+        if (button && button.dataset.collectionId !== collectionId) {
+          button.remove();
+          button = null;
+        }
+        if (link && collectionId && contact && infoIcon) {
+          if (!button) {
+            button = document.createElement("button");
+            button.dataset.collectionId = collectionId;
+            button.type = "button";
+            button.className = "site-contact";
+            button.part.add("site-contact");
+            button.title = "Show biobank contact details";
+            button.setAttribute("aria-haspopup", "dialog");
+            button.setAttribute("aria-expanded", "false");
+            button.append(infoIcon.cloneNode(true));
+            link.after(button);
+          }
+          button.setAttribute(
+            "aria-label",
+            `Show contact details for ${siteName}`,
+          );
+          button.onclick = (event) => {
+            event.stopPropagation();
+            contactPopover.open(
+              event.currentTarget as HTMLButtonElement,
+              siteName,
+              contact,
+            );
+          };
+        } else {
+          button?.remove();
+        }
         link?.querySelectorAll<SVGElement>("svg.size-4").forEach((svg) => {
           svg.style.display = "none";
         });
 
         if (link && !link.querySelector(".lens-site-flag")) {
-          const collectionId = link
-            .getAttribute("href")
-            ?.replace(collectionBaseUrl, "");
           const countryIso = collectionId
             ? countryIsoByCollectionId?.get(collectionId)
             : undefined;
@@ -151,6 +196,7 @@
           }
         }
       });
+      contactPopover.position();
     };
 
     const observeResultTable = () => {
@@ -162,9 +208,10 @@
         return;
       }
 
-      updateTooltips(resultTable);
-      tableObserver = new MutationObserver(() => updateTooltips(resultTable));
+      updateSites(resultTable);
+      tableObserver = new MutationObserver(() => updateSites(resultTable));
       tableObserver.observe(resultTable.shadowRoot, {
+        attributeFilter: ["href"],
         childList: true,
         subtree: true,
         characterData: true,
@@ -304,6 +351,7 @@
 
     const {
       options: directoryOptions,
+      contactsByCollectionId: directoryContacts,
       countryIsoByCollectionId: directoryCountryIsoByCollectionId,
     } = await loadOptionsWithDirectoryBiobankNames(
       options,
@@ -311,6 +359,7 @@
     );
 
     options = directoryOptions;
+    contactsByCollectionId = directoryContacts;
 
     collectionBaseUrl = options.collectionBaseUrl ?? "";
     countryIsoByCollectionId = directoryCountryIsoByCollectionId;
@@ -326,11 +375,11 @@
   };
 
   onMount(() => {
-    const cleanupResultTableNameTooltips = setupResultTableNameTooltips();
+    const cleanupResultTableSites = setupResultTableSites();
     void initializeLens();
 
     return () => {
-      cleanupResultTableNameTooltips();
+      cleanupResultTableSites();
       stopDiagnosisSortObservation?.();
     };
   });
@@ -342,6 +391,7 @@
   }
 </script>
 
+<ContactPopover bind:this={contactPopover} />
 <div class="banner">
   <h1>BBMRI-ERIC Locator</h1>
   <h2>Search for human biospecimens across European biobanks</h2>

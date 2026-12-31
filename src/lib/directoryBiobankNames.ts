@@ -1,6 +1,69 @@
 import type { LensOptions, SiteInfo } from "@samply/lens";
 
+export type DirectoryContact = {
+  address?: string | null;
+  zip?: string | null;
+  city?: string | null;
+  country?: { name?: string | null } | null;
+  email?: string | null;
+};
+
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+
+const addressWords = (value: string) =>
+  value
+    .normalize()
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+
+// Only link simple, single mailboxes without URI parameters or escapes.
+const mailbox =
+  /^[a-z0-9_+'-]+(?:\.[a-z0-9_+'-]+)*@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i;
+
+export const formatContact = (contact?: DirectoryContact) => {
+  if (!contact) return undefined;
+
+  const address = contact.address?.trim();
+  const words = ` ${addressWords(address ?? "")} `;
+  const includesPart = (part?: string) =>
+    Boolean(part && words.includes(` ${addressWords(part)} `));
+
+  // Match whole postcodes with optional spaces, e.g. 50005 and 500 05.
+  const zip = contact.zip?.trim();
+  const digits = zip?.replace(/\s/g, "");
+  const hasZip =
+    digits && /^\d+$/.test(digits)
+      ? new RegExp(` ${digits.split("").join(" ?")} `).test(words)
+      : includesPart(zip);
+  const city = contact.city?.trim();
+  const locality = [!hasZip && zip, !includesPart(city) && city]
+    .filter(Boolean)
+    .join(" ");
+  const country = contact.country?.name?.trim();
+  const iso = toIsoCode(country);
+  const countryName = iso ? regions.of(iso) : country;
+  const hasCountry =
+    includesPart(countryName) ||
+    (iso === "CZ" && includesPart("Czech Republic"));
+  const email = contact.email?.trim();
+  const postalAddress = [address, locality, !hasCountry && countryName]
+    .filter(Boolean)
+    .join("\n");
+  if (!postalAddress && !email) return undefined;
+
+  return {
+    address: postalAddress,
+    email,
+    mailto: email && mailbox.test(email) ? `mailto:${email}` : undefined,
+    clipboardText: [postalAddress, email].filter(Boolean).join("\n"),
+  };
+};
+
+export type FormattedContact = NonNullable<ReturnType<typeof formatContact>>;
+
 type DirectoryBiobankName = {
+  contact?: DirectoryContact | null;
   collectionId: string;
   biobankName: string;
   countryIso?: string;
@@ -130,6 +193,7 @@ export const getCountryIsoByCollectionId = (
 
 export type DirectoryBiobankNames = {
   options: LensOptions;
+  contactsByCollectionId: Map<string, FormattedContact>;
   countryIsoByCollectionId: Map<string, string>;
 };
 
@@ -142,6 +206,7 @@ export const loadOptionsWithDirectoryBiobankNames = async (
   if (!collectionIds.length) {
     return {
       options,
+      contactsByCollectionId: new Map(),
       countryIsoByCollectionId: getCountryIsoByCollectionId(options, []),
     };
   }
@@ -161,7 +226,13 @@ export const loadOptionsWithDirectoryBiobankNames = async (
 
     const payload = (await response.json()) as DirectoryBiobankNamesResponse;
     const directoryNames = payload.names ?? [];
+    const contactsByCollectionId = new Map<string, FormattedContact>();
+    for (const { collectionId, contact } of directoryNames) {
+      const formatted = formatContact(contact ?? undefined);
+      if (formatted) contactsByCollectionId.set(collectionId, formatted);
+    }
     return {
+      contactsByCollectionId,
       options: mergeDirectoryBiobankNames(options, directoryNames),
       countryIsoByCollectionId: getCountryIsoByCollectionId(
         options,
@@ -175,6 +246,7 @@ export const loadOptionsWithDirectoryBiobankNames = async (
     );
     return {
       options,
+      contactsByCollectionId: new Map(),
       countryIsoByCollectionId: getCountryIsoByCollectionId(options, []),
     };
   }
