@@ -106,11 +106,7 @@
     <p>{contact.address}</p>
   {/if}
   {#if contact?.email}
-    {#if contact.mailto}
-      <a href={contact.mailto}>{contact.email}</a>
-    {:else}
-      <span>{contact.email}</span>
-    {/if}
+    <a href={contact.mailto}>{contact.email}</a>
   {/if}
   <div class="actions">
     <button onclick={copy}>Copy contact details</button>
@@ -163,7 +159,7 @@
     white-space: pre-line;
     margin: 0 0 10px;
   }
-  a {
+  a[href] {
     color: var(--blue);
     text-decoration: underline;
   }

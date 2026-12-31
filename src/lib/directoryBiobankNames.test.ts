@@ -69,11 +69,15 @@ describe("directory biobank names", () => {
     }
   });
 
-  it("keeps configured names and derived flags on timeout", async () => {
+  const malformed = { collectionId: aachenCollectionId, contact: { city: 42 } };
+  it.each([
+    ["timeout", new Response(null, { status: 504 })],
+    ["malformed contact", Response.json({ names: [malformed] })],
+  ] as const)("falls back on %s", async (_, response) => {
     const result = await loadOptionsWithDirectoryBiobankNames(
       options,
       "/api",
-      async () => new Response(null, { status: 504 }),
+      async () => response,
     );
     expect(result.options).toBe(options);
     expect(result.countryIsoByCollectionId.get(aachenCollectionId)).toBe("DE");

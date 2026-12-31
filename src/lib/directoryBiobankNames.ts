@@ -37,9 +37,6 @@ export const formatContact = (contact?: DirectoryContact) => {
       ? new RegExp(` ${digits.split("").join(" ?")} `).test(words)
       : includesPart(zip);
   const city = contact.city?.trim();
-  const locality = [!hasZip && zip, !includesPart(city) && city]
-    .filter(Boolean)
-    .join(" ");
   const country = contact.country?.name?.trim();
   const iso = toIsoCode(country);
   const countryName = iso ? regions.of(iso) : country;
@@ -47,7 +44,11 @@ export const formatContact = (contact?: DirectoryContact) => {
     includesPart(countryName) ||
     (iso === "CZ" && includesPart("Czech Republic"));
   const email = contact.email?.trim();
-  const postalAddress = [address, locality, !hasCountry && countryName]
+  const postalAddress = [
+    address,
+    [!hasZip && zip, !includesPart(city) && city].filter(Boolean).join(" "),
+    !hasCountry && countryName,
+  ]
     .filter(Boolean)
     .join("\n");
   if (!postalAddress && !email) return undefined;
@@ -202,21 +203,29 @@ export const loadOptionsWithDirectoryBiobankNames = async (
   apiUrl: string,
   fetcher: typeof fetch = fetch,
 ): Promise<DirectoryBiobankNames> => {
-  const collectionIds = getConfiguredCollectionIds(options);
-  if (!collectionIds.length) {
+  const buildResult = (names?: DirectoryBiobankName[]) => {
+    const contactsByCollectionId = new Map<string, FormattedContact>();
+    for (const { collectionId, contact } of names ?? []) {
+      const formatted = formatContact(contact ?? undefined);
+      if (formatted) contactsByCollectionId.set(collectionId, formatted);
+    }
     return {
-      options,
-      contactsByCollectionId: new Map(),
-      countryIsoByCollectionId: getCountryIsoByCollectionId(options, []),
+      contactsByCollectionId,
+      options: names ? mergeDirectoryBiobankNames(options, names) : options,
+      countryIsoByCollectionId: getCountryIsoByCollectionId(
+        options,
+        names ?? [],
+      ),
     };
-  }
+  };
+
+  const collectionIds = getConfiguredCollectionIds(options);
+  if (!collectionIds.length) return buildResult();
 
   try {
     const response = await fetcher(apiUrl, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ collectionIds }),
     });
 
@@ -225,29 +234,12 @@ export const loadOptionsWithDirectoryBiobankNames = async (
     }
 
     const payload = (await response.json()) as DirectoryBiobankNamesResponse;
-    const directoryNames = payload.names ?? [];
-    const contactsByCollectionId = new Map<string, FormattedContact>();
-    for (const { collectionId, contact } of directoryNames) {
-      const formatted = formatContact(contact ?? undefined);
-      if (formatted) contactsByCollectionId.set(collectionId, formatted);
-    }
-    return {
-      contactsByCollectionId,
-      options: mergeDirectoryBiobankNames(options, directoryNames),
-      countryIsoByCollectionId: getCountryIsoByCollectionId(
-        options,
-        directoryNames,
-      ),
-    };
+    return buildResult(payload.names ?? []);
   } catch (error) {
     console.warn(
       "Failed to load biobank names from the BBMRI Directory; using configured display names and collection-ID-derived country codes.",
       error,
     );
-    return {
-      options,
-      contactsByCollectionId: new Map(),
-      countryIsoByCollectionId: getCountryIsoByCollectionId(options, []),
-    };
+    return buildResult();
   }
 };
