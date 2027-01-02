@@ -341,8 +341,30 @@ lens-result-table::part(lens-result-table-item-body-cell) {
 }
 
 lens-result-table::part(lens-result-table-item-body-cell-site) {
+  display: flex;
+  align-items: center;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+lens-result-table::part(site-contact) {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  box-sizing: border-box;
+  padding: 7px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--black);
+  cursor: pointer;
+}
+
+/* The shadow boundary prevents matching aria-expanded on the button directly. */
+lens-result-table::part(site-contact):hover,
+lens-result-table::part(site-contact):focus-visible,
+lens-result-table::part(site-contact-open) {
+  background: #e4efff;
 }
 
 lens-result-table::part(lens-result-table-item-body-cell-checkbox) {

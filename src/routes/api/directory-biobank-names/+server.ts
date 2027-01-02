@@ -1,3 +1,4 @@
+import type { DirectoryContact } from "$lib/directoryBiobankNames";
 import { json, type RequestHandler } from "@sveltejs/kit";
 import { env } from "$env/dynamic/private";
 
@@ -5,10 +6,13 @@ const DIRECTORY_GRAPHQL_ENDPOINT =
   env.DIRECTORY_GRAPHQL_ENDPOINT?.trim() ||
   "https://directory.bbmri-eric.eu/ERIC/graphql";
 const MAX_COLLECTION_IDS = 200;
+const MAX_ID_LENGTH = 256;
+const DIRECTORY_TIMEOUT_MS = 10_000;
 
 type DirectoryCollection = {
   id?: string;
   biobank?: {
+    contact?: DirectoryContact | null;
     name?: string;
     country?: {
       name?: string;
@@ -29,6 +33,13 @@ const query = `
       id
       biobank {
         name
+        contact {
+          address
+          zip
+          city
+          country { name }
+          email
+        }
         country {
           name
         }
@@ -41,86 +52,57 @@ export const POST: RequestHandler = async ({ request }) => {
   const requestBody = (await request.json().catch(() => ({}))) as {
     collectionIds?: unknown;
   };
-  const collectionIds = Array.isArray(requestBody.collectionIds)
-    ? [
-        ...new Set(
-          requestBody.collectionIds.filter(
-            (collectionId): collectionId is string =>
-              typeof collectionId === "string" && collectionId.length > 0,
-          ),
-        ),
-      ].slice(0, MAX_COLLECTION_IDS)
-    : [];
+  const ids = new Set<string>();
+  if (Array.isArray(requestBody?.collectionIds)) {
+    for (const id of requestBody.collectionIds) {
+      if (typeof id !== "string" || id.length > MAX_ID_LENGTH || !id.trim()) {
+        continue;
+      }
+      if (ids.has(id)) {
+        continue;
+      }
+      if (ids.size === MAX_COLLECTION_IDS) {
+        console.warn(
+          `Directory lookup limited to the first ${MAX_COLLECTION_IDS} distinct collection IDs.`,
+        );
+        break;
+      }
+      ids.add(id);
+    }
+  }
+  const collectionIds = [...ids];
 
   if (!collectionIds.length) {
     return json({ names: [] });
   }
 
-  let response: Response;
-  try {
-    response = await fetch(DIRECTORY_GRAPHQL_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        query,
-        variables: {
-          ids: collectionIds,
-        },
-      }),
-    });
-  } catch (error) {
-    console.error(
-      "Failed to reach the BBMRI Directory GraphQL endpoint.",
-      error,
-    );
-    return json(
-      {
-        message: "Failed to reach the BBMRI Directory.",
-        detail:
-          error instanceof Error
-            ? error.message
-            : "Unknown network or TLS error",
-      },
-      { status: 502 },
-    );
-  }
-
-  if (!response.ok) {
-    return json(
-      { message: "Failed to fetch biobank names from the BBMRI Directory." },
-      { status: 502 },
-    );
-  }
-
+  const signal = AbortSignal.timeout(DIRECTORY_TIMEOUT_MS);
   let payload: DirectoryGraphqlResponse;
   try {
-    payload = (await response.json()) as DirectoryGraphqlResponse;
+    const response = await fetch(DIRECTORY_GRAPHQL_ENDPOINT, {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query, variables: { ids: collectionIds } }),
+    });
+    if (!response.ok) {
+      throw new Error(`Directory returned HTTP ${response.status}`);
+    }
+    payload = await response.json();
+    if (payload.errors?.length) {
+      throw new Error(payload.errors.map((error) => error.message).join(". "));
+    }
+    if (!Array.isArray(payload.data?.Collections)) {
+      throw new Error("Missing Directory collections");
+    }
   } catch (error) {
-    console.error(
-      "Received an invalid response from the BBMRI Directory GraphQL endpoint.",
-      error,
-    );
+    console.error("BBMRI Directory lookup failed.", error);
     return json(
       {
-        message: "The BBMRI Directory returned an invalid response.",
-        detail:
-          error instanceof Error ? error.message : "Response was not JSON",
+        message:
+          "Failed to fetch biobank information from the BBMRI Directory.",
       },
-      { status: 502 },
-    );
-  }
-
-  if (payload.errors?.length) {
-    return json(
-      {
-        message: payload.errors
-          .map((error) => error.message)
-          .filter(Boolean)
-          .join(". "),
-      },
-      { status: 502 },
+      { status: signal.aborted ? 504 : 502 },
     );
   }
 
@@ -132,6 +114,7 @@ export const POST: RequestHandler = async ({ request }) => {
               {
                 collectionId: collection.id,
                 biobankName: collection.biobank.name,
+                contact: collection.biobank.contact,
                 countryIso: collection.biobank.country?.name,
               },
             ]

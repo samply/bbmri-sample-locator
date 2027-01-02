@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LensOptions } from "@samply/lens";
 import {
+  formatContact,
+  loadOptionsWithDirectoryBiobankNames,
   getConfiguredCollectionIds,
   getCountryIsoByCollectionId,
   mergeDirectoryBiobankNames,
@@ -18,6 +20,111 @@ describe("directory biobank names", () => {
   };
 
   const aachenCollectionId = "bbmri-eric:ID:DE_RWTHCBMB:collection:RWTHCBMB_BC";
+
+  it("loads the contact with the name and flag in one request", async () => {
+    const contact = {
+      address: "Example Street 12",
+      zip: "01234",
+      city: "Dresden",
+      country: { name: "DE" },
+      email: "contact@example.org",
+    };
+    const result = await loadOptionsWithDirectoryBiobankNames(
+      options,
+      "/api/directory-biobank-names",
+      async () =>
+        Response.json({
+          names: [
+            {
+              collectionId: aachenCollectionId,
+              biobankName: "Example",
+              countryIso: "DE",
+              contact,
+            },
+          ],
+        }),
+    );
+    expect(result.countryIsoByCollectionId.get(aachenCollectionId)).toBe("DE");
+    expect(
+      result.contactsByCollectionId.get(aachenCollectionId)?.clipboardText,
+    ).toBe("Example Street 12\n01234 Dresden\nGermany\ncontact@example.org");
+  });
+
+  it("links single mailboxes and keeps questionable values as text", () => {
+    expect(formatContact({ email: "info+bank@example.org" })?.mailto).toBe(
+      "mailto:info+bank@example.org",
+    );
+    for (const email of [
+      "a@example.org?bcc=b@example.org",
+      "a@example.org,b@example.org",
+      "a\nb@example.org",
+      "a%0Ab@example.org",
+      "invalid",
+    ]) {
+      expect(formatContact({ email })).toMatchObject({
+        email,
+        clipboardText: email,
+        mailto: undefined,
+      });
+    }
+  });
+
+  const malformed = { collectionId: aachenCollectionId, contact: { city: 42 } };
+  it.each([
+    ["timeout", new Response(null, { status: 504 })],
+    ["malformed contact", Response.json({ names: [malformed] })],
+  ] as const)("falls back on %s", async (_, response) => {
+    const result = await loadOptionsWithDirectoryBiobankNames(
+      options,
+      "/api",
+      async () => response,
+    );
+    expect(result.options).toBe(options);
+    expect(result.countryIsoByCollectionId.get(aachenCollectionId)).toBe("DE");
+    expect(result.contactsByCollectionId.size).toBe(0);
+  });
+
+  it("preserves a full Directory address without repeating its parts", () => {
+    const address = "Sokolská 581\n50005 Hradec Králové\nCzech Republic";
+    expect(
+      formatContact({
+        address,
+        zip: "500 05",
+        city: "Hradec Králové",
+        country: { name: "CZ" },
+      })?.address,
+    ).toBe(`${address}`);
+  });
+
+  it("adds only missing parts and matches whole words and postcodes", () => {
+    expect(
+      formatContact({
+        address: "Street 1, 500 05, CZECHIA",
+        zip: "50005",
+        city: "Hradec Králové",
+        country: { name: "CZ" },
+      })?.address,
+    ).toBe("Street 1, 500 05, CZECHIA\nHradec Králové");
+    expect(
+      formatContact({
+        address: "Parisian Road 12345",
+        zip: "1234",
+        city: "Paris",
+      })?.address,
+    ).toBe("Parisian Road 12345\n1234 Paris");
+  });
+
+  it("omits missing fields and keeps email-only contacts", () => {
+    expect(
+      formatContact({ address: null, city: " Paris ", zip: " " })
+        ?.clipboardText,
+    ).toBe("Paris");
+    expect(formatContact({ email: "a@example.org" })?.clipboardText).toBe(
+      "a@example.org",
+    );
+    expect(formatContact({ email: null })).toBeUndefined();
+    expect(formatContact()).toBeUndefined();
+  });
 
   it("gets configured collection ids from structured site mappings", () => {
     expect(getConfiguredCollectionIds(options)).toEqual([
